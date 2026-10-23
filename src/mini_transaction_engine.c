@@ -73,6 +73,24 @@ void initialize_mini_transaction_engine(mini_transaction_engine* mte, const char
 		exit(-1);
 	}
 
+	if(!initialize_mini_transaction_table(&(mte->writer_mini_transactions), mte->bufferpool_frame_count))
+	{
+		printf("ISSUE :: unable to initialize an internal hashmap\n");
+		exit(-1);
+	}
+	initialize_linkedlist(&(mte->reader_mini_transactions), offsetof(mini_transaction, enode));
+
+	if(!initialize_dirty_page_table(&(mte->dirty_page_table), mte->bufferpool_frame_count))
+	{
+		printf("ISSUE :: unable to initialize an internal hashmap\n");
+		exit(-1);
+	}
+
+	// initialize wal zlib compression zstream cache as recovery might need this, so do this right away
+	{
+		init_zstream_cache(&(mte->zstrms));
+	}
+
 	int recovery_required = 0;
 
 	if(open_block_file(&(mte->database_block_file), mte->database_file_name, 0))
@@ -160,24 +178,6 @@ void initialize_mini_transaction_engine(mini_transaction_engine* mte, const char
 	{
 		printf("ISSUE :: could neither create or open the database file\n");
 		exit(-1);
-	}
-
-	if(!initialize_mini_transaction_table(&(mte->writer_mini_transactions), mte->bufferpool_frame_count))
-	{
-		printf("ISSUE :: unable to initialize an internal hashmap\n");
-		exit(-1);
-	}
-	initialize_linkedlist(&(mte->reader_mini_transactions), offsetof(mini_transaction, enode));
-
-	if(!initialize_dirty_page_table(&(mte->dirty_page_table), mte->bufferpool_frame_count))
-	{
-		printf("ISSUE :: unable to initialize an internal hashmap\n");
-		exit(-1);
-	}
-
-	// initialize wal zlib compression zstream cache as recovery might need this, so do this right away
-	{
-		init_zstream_cache(&(mte->zstrms));
 	}
 
 	// recovery redo and undo will need to fix/change hints if there is anything related to allocation/deallocation in the wal
