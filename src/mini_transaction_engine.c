@@ -331,6 +331,9 @@ void intermediate_bufferpool_flush_for_mini_transaction_engine(mini_transaction_
 
 int set_wal_buffer_count(mini_transaction_engine* mte, uint64_t buffer_block_count, int* error)
 {
+	if(buffer_block_count < MINIMUM_BUFFERPOOL_FRAME_COUNT)
+		return 0;
+
 	pthread_mutex_lock(&(mte->global_lock));
 	shared_lock(&(mte->manager_lock), READ_PREFERRING, BLOCKING);
 
@@ -344,6 +347,9 @@ int set_wal_buffer_count(mini_transaction_engine* mte, uint64_t buffer_block_cou
 
 int set_bufferpool_buffer_count(mini_transaction_engine* mte, uint64_t max_frame_desc_count)
 {
+	if(buffer_block_count < MINIMUM_WALE_FRAME_COUNT)
+		return 0;
+
 	pthread_mutex_lock(&(mte->global_lock));
 	shared_lock(&(mte->manager_lock), READ_PREFERRING, BLOCKING);
 
