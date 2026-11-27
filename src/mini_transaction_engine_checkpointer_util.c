@@ -363,8 +363,8 @@ static void perform_checkpoint_UNSAFE(mini_transaction_engine* mte)
 
 		uint64_t block_count_per_page = mte->stats.page_size / get_block_size_for_block_file(&(mte->database_block_file));
 
-		void* free_space_mapper_page = aligned_alloc(mte->stats.page_size, mte->stats.page_size);
-		void* page = aligned_alloc(mte->stats.page_size, mte->stats.page_size);
+		void* free_space_mapper_page = malloc(mte->stats.page_size);
+		void* page = malloc(mte->stats.page_size);
 		// set page ids to the ones that we will never see
 		uint64_t free_space_mapper_page_id = mte->user_stats.max_page_count;
 		uint64_t page_id = mte->user_stats.max_page_count;

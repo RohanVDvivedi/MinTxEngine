@@ -22,6 +22,9 @@
 
 #define MINIMUM_WAL_FLUSH_TIMEOUT_PERIOD UINT64_C(100) // timeout for wal flush in microseconds
 
+#define MINIMUM_BUFFERPOOL_FRAME_COUNT 2
+#define MINIMUM_WALE_FRAME_COUNT 1
+
 void initialize_mini_transaction_engine(mini_transaction_engine* mte, const char* database_file_name, uint32_t page_size, uint32_t page_id_width, uint32_t log_sequence_number_width, uint64_t bufferpool_frame_count, uint64_t wale_append_only_buffer_block_count, uint64_t latch_wait_timeout_in_microseconds, uint64_t write_lock_wait_timeout_in_microseconds, uint64_t checkpointing_period_in_microseconds, uint64_t checkpointing_LSN_diff_in_bytes, uint64_t max_wal_file_size_in_bytes)
 {
 	if(!is_valid_page_size(page_size))
@@ -53,7 +56,7 @@ void initialize_mini_transaction_engine(mini_transaction_engine* mte, const char
 
 	// with less than 2 buffers in bufferpool you can not redo all types of log records
 	// with less than 1 buffer in append only buffers of writer WALe, no log records can be appended
-	if(mte->bufferpool_frame_count < 2 || mte->wale_append_only_buffer_block_count < 1)
+	if(mte->bufferpool_frame_count < MINIMUM_BUFFERPOOL_FRAME_COUNT || mte->wale_append_only_buffer_block_count < MINIMUM_WALE_FRAME_COUNT)
 	{
 		printf("ISSUE :: buffer frames too low or WAL append buffer too small\n");
 		exit(-1);
@@ -118,7 +121,7 @@ void initialize_mini_transaction_engine(mini_transaction_engine* mte, const char
 		}
 
 		// initialize bufferpool
-		if(!initialize_bufferpool(&(mte->bufferpool_handle), mte->bufferpool_frame_count, &(mte->global_lock), get_page_io_ops_for_bufferpool(mte), can_be_flushed_to_disk_for_bufferpool, was_written_to_disk_for_bufferpool, was_everything_flushed_to_disk_for_bufferpool, mte, min(checkpointing_period_in_microseconds * 0.3, MINIMUM_BUFFERPOOL_FLUSH_PERIOD), (mte->bufferpool_frame_count * 0.3)))
+		if(!initialize_bufferpool(&(mte->bufferpool_handle), mte->bufferpool_frame_count, &(mte->global_lock), get_page_io_ops_for_bufferpool(mte), can_be_flushed_to_disk_for_bufferpool, was_written_to_disk_for_bufferpool, was_everything_flushed_to_disk_for_bufferpool, mte, min(checkpointing_period_in_microseconds * 0.3, MINIMUM_BUFFERPOOL_FLUSH_PERIOD), max(mte->bufferpool_frame_count * 0.3, 1)))
 		{
 			printf("ISSUE :: could not start bufferpool for the database\n");
 			exit(-1);
@@ -161,7 +164,7 @@ void initialize_mini_transaction_engine(mini_transaction_engine* mte, const char
 		mte->user_stats = get_mini_transaction_engine_user_stats(&(mte->stats), get_block_size_for_block_file(&(mte->database_block_file)));
 
 		// initialize bufferpool
-		if(!initialize_bufferpool(&(mte->bufferpool_handle), mte->bufferpool_frame_count, &(mte->global_lock), get_page_io_ops_for_bufferpool(mte), can_be_flushed_to_disk_for_bufferpool, was_written_to_disk_for_bufferpool, was_everything_flushed_to_disk_for_bufferpool, mte, min(checkpointing_period_in_microseconds * 0.3, MINIMUM_BUFFERPOOL_FLUSH_PERIOD), (mte->bufferpool_frame_count * 0.3)))
+		if(!initialize_bufferpool(&(mte->bufferpool_handle), mte->bufferpool_frame_count, &(mte->global_lock), get_page_io_ops_for_bufferpool(mte), can_be_flushed_to_disk_for_bufferpool, was_written_to_disk_for_bufferpool, was_everything_flushed_to_disk_for_bufferpool, mte, min(checkpointing_period_in_microseconds * 0.3, MINIMUM_BUFFERPOOL_FLUSH_PERIOD), max(mte->bufferpool_frame_count * 0.3, 1)))
 		{
 			printf("ISSUE :: could not start bufferpool for the new database file\n");
 			exit(-1);

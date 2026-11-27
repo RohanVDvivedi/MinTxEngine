@@ -18,7 +18,7 @@ int write_to_first_block(block_file* bf, const mini_transaction_engine_stats* st
 	if(offset_to_end_of_first_block_data > get_block_size_for_block_file(bf))
 		return 0;
 
-	char* first_block = aligned_alloc(get_block_size_for_block_file(bf), get_block_size_for_block_file(bf));
+	char* first_block = malloc(get_block_size_for_block_file(bf));
 	if(first_block == NULL)
 		return 0;
 
@@ -57,7 +57,7 @@ int read_from_first_block(block_file* bf, mini_transaction_engine_stats* stats)
 	if(get_total_size_for_block_file(bf) == 0)
 		return 0;
 
-	char* first_block = aligned_alloc(get_block_size_for_block_file(bf), get_block_size_for_block_file(bf));
+	char* first_block = malloc(get_block_size_for_block_file(bf));
 	if(first_block == NULL)
 		return 0;
 
